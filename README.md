@@ -1,18 +1,18 @@
 # Enterprise-style IaC pipeline with no AWS account
 
-A Terraform and GitHub Actions delivery pipeline, tested end to end on the free [AWS Emulator](https://github.com/aws/aws-emulator). It builds three environments and 337 resources with $0 in AWS spend.
+A Terraform and GitHub Actions delivery pipeline, tested end to end on the free [AWS Emulator](https://github.com/aws/aws-emulator). It builds three environments and 335 resources with $0 in AWS spend.
 
 Terraform, GitHub Actions and the policy checks are real. The AWS APIs are emulated.
 
 [![CI reel: a real pull request refused by the policy gate, then a safe change promoted](images/ci-reel.gif)](videos/ci-reel-split-16x9.mp4)
 
-**[Watch the CI reel](videos/ci-reel-split-16x9.mp4)** (78 seconds, sped up) · [phone version](videos/ci-reel-feed-4x5.mp4) · [build replay](videos/build-replay.mp4) · [case study](docs/case-study.pdf) · [carousel](docs/carousel.pdf)
+**[Try it yourself](TRY-IT.md)** in about 10 minutes, with no AWS account · **[Watch the CI reel](videos/ci-reel-split-16x9.mp4)** (78 seconds, sped up) · [phone version](videos/ci-reel-feed-4x5.mp4) · [build replay](videos/build-replay.mp4) · [case study](docs/case-study.pdf) · [carousel](docs/carousel.pdf)
 
 ## What the reel shows
 
 1. **A dangerous change is refused.** A one-line VPC change plans 24 resources to destroy. The policy gate stops it on 7 protected resources.
 2. **No AWS account is involved.** Dev, stage and prod each run on their own local emulator.
-3. **A safe change ships.** Log retention moves from 30 to 90 days, passes PR checks and reaches dev on merge.
+3. **A safe change ships.** Log retention moves from 90 to 180 days, passes PR checks and reaches dev on merge.
 4. **Promotion order is enforced.** A shortcut from dev to prod is refused, then stage and prod promote in order.
 5. **Drift is caught.** A manual change in dev is named by resource and opens a GitHub issue.
 
@@ -20,8 +20,8 @@ Terraform, GitHub Actions and the policy checks are real. The AWS APIs are emula
 
 | Measure | Result |
 |---|---|
-| Resources built | 337 (111 dev, 111 stage, 115 prod) |
-| Build from empty | 15 min 14 s |
+| Resources built | 335 (110 dev, 110 stage, 115 prod) |
+| Build from empty | 14 min 15 s |
 | Rebuild through GitHub Actions | 17 min 20 s for dev, stage and prod in order, on the latest emulator release (2026-11-25) |
 | Re-plan after build | 15 of 15 stack deployments with no changes |
 | Drift check | 15 of 15 stack deployments clean |
@@ -29,6 +29,7 @@ Terraform, GitHub Actions and the policy checks are real. The AWS APIs are emula
 | Delete gate | Prod VPC replacement refused on 7 protected resources |
 | Backups | 3 state databases dumped and verified |
 | AWS spend | $0 |
+| Last revalidated | 2026-12-15, AWS Emulator v1.0.1246, Terraform 1.17.3 |
 
 The build ran the pipeline's real promotion script on throwaway emulators and a throwaway Postgres, outside GitHub Actions. The time excludes one-time provider downloads and about 50 seconds of inventory capture.
 
@@ -57,6 +58,10 @@ Every environment follows the same path: plan, policy gate, apply the exact save
 | [Dev](images/env-dev.png), [stage](images/env-stage.png), [prod](images/env-prod.png) | Resources, drift status and state access for each environment |
 | [Build explorer](explorer/index.html) | Interactive replay; download the `explorer` folder and open `index.html` |
 
+## Revalidated on 15 December 2026
+
+Before sharing this again, I rebuilt everything from empty on the latest emulator, about 635 releases after the first run. The data stack failed: the emulator had started rejecting the empty database name the AWS provider sends for an RDS instance without `db_name` (aws/aws-emulator#738). The lab now uses Aurora PostgreSQL only, with a second instance in prod for multi-AZ. The rebuild also caught a false positive in the lab's own secrets policy. After both fixes, all 15 stack deployments rebuilt and re-planned clean, and the reels, replay and diagrams on this page come from that run.
+
 ## Limits
 
 - IAM enforcement, SCP effect, a real OIDC login, cost, timing and quotas still need real AWS.
@@ -66,7 +71,7 @@ Every environment follows the same path: plan, policy gate, apply the exact save
 
 ## About this repository
 
-This repository holds the demo material only. The lab source stays private.
+This repository holds the demo material and a small, self-contained [try-it kit](TRY-IT.md) written for it. The lab source stays private.
 
 I built the lab with Claude Code as my implementation partner. I made the architecture and version decisions and challenged the results, and Claude Code wrote most of the code.
 
