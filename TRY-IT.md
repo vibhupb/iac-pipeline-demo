@@ -9,9 +9,13 @@ This walk-through runs the core ideas of the pipeline on your own machine in abo
 
 The files are in [`try-it/`](try-it/). They are written for this guide and are not the lab's code, which stays private.
 
-Tested on 2026-12-15 on macOS (Apple silicon) with AWS Emulator v1.0.1246, Terraform 1.17.3, AWS provider 6.75.0 and conftest 0.71.1. The emulator ships several releases a day, so expect the details to move.
+Tested on 2026-12-21 on macOS (Apple silicon) with AWS Emulator v1.0.1352, Terraform 1.17.3, AWS provider 6.75.0 and conftest 0.71.1: every step below passed, and the stack built in 78 seconds. The emulator ships several releases a day, so expect the details to move.
+
+![A terminal on a laptop running this guide: start the emulator, plan, pass the gate, apply, see the gate refuse a VPC change, catch drift, destroy](images/try-it-local.gif)
 
 ## What you need
+
+![What runs on the machine: Terraform, conftest and the AWS CLI on the command line, the AWS Emulator in Docker on 127.0.0.1, and no path to real AWS](images/local-setup.png)
 
 | Tool | Why | Install (macOS) |
 |---|---|---|

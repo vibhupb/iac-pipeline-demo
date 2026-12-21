@@ -31,6 +31,17 @@ hosted Terraform service. It needs real Terraform and an API that behaves like A
 provides. Only what passes locally goes on to a short stage in a real account, which proves the things
 an emulator cannot: identity and organization policy, a real federated login, quotas, cost and timing.
 
+## On a developer machine
+
+![A developer machine: your repository, the command line (Terraform with the AWS provider, the conftest policy gate, the AWS CLI) after sourcing env.sh, and the AWS Emulator in Docker on 127.0.0.1; real AWS is never reached because env.sh removes real credentials](images/local-setup.png)
+
+All a developer needs is Docker, the Terraform CLI, the AWS CLI, conftest and jq, on macOS, Linux or
+Windows with WSL 2. `env.sh` points every tool at the emulator on `127.0.0.1` and removes any real AWS
+credentials from the shell, so nothing can reach a real account by mistake. This is the whole loop, run
+for real on the latest emulator and replayed here:
+
+![A terminal on a laptop: start the emulator, plan, pass the policy gate, apply 17 resources, watch the gate refuse a VPC change, catch a manual change as drift, then destroy everything](images/try-it-local.gif)
+
 ## What developers gain
 
 | Today, without it | With a local emulator in the loop |
@@ -42,7 +53,7 @@ an emulator cannot: identity and organization policy, a real federated login, qu
 | Cleaning up an experiment is manual and easy to forget | Throw the emulator away and start again from empty |
 | New engineers need AWS access before they can learn the pipeline | They clone the repository, run a few commands, and watch a full plan, gate and apply |
 
-The fast loop is the point. The try-it stack builds in about a minute and a half, and the whole
+The fast loop is the point. The try-it stack builds in under a minute and a half, and the whole
 three-environment estate rebuilds from empty in about 14 minutes, so an idea can be tried several times
 in an afternoon instead of once a sprint.
 
@@ -86,15 +97,15 @@ below lists what a real account still has to prove before production.
 | Measure | Result |
 |---|---|
 | Resources built | 335 (110 dev, 110 stage, 115 prod) |
-| Build from empty | 14 min 15 s |
-| Rebuild through GitHub Actions | 17 min 20 s for dev, stage and prod in order, on the latest emulator release (2026-11-25) |
+| Build from empty | 14 min 26 s (2026-12-21, emulator v1.0.1352) |
+| Rebuild through GitHub Actions | 17 min 20 s for dev, stage and prod in order (2026-11-25) |
 | Re-plan after build | 15 of 15 stack deployments with no changes |
 | Drift check | 15 of 15 stack deployments clean |
 | State isolation | 3 databases and roles, 6 of 6 cross-environment logins refused |
 | Delete gate | Prod VPC replacement refused on 7 protected resources |
 | Backups | 3 state databases dumped and verified |
 | AWS spend | $0 |
-| Last revalidated | 2026-12-15, AWS Emulator v1.0.1246, Terraform 1.17.3 |
+| Last revalidated | 2026-12-21, AWS Emulator v1.0.1352, Terraform 1.17.3, AWS provider 6.75.0 |
 
 The build ran the pipeline's real promotion script on throwaway emulators and a throwaway Postgres, outside GitHub Actions. The time excludes one-time provider downloads and about 50 seconds of inventory capture.
 
@@ -122,6 +133,15 @@ Every environment follows the same path: plan, policy gate, apply the exact save
 | [Policy refusal](images/policy-refusal.png) | The GitHub Actions log from the refused pull request |
 | [Dev](images/env-dev.png), [stage](images/env-stage.png), [prod](images/env-prod.png) | Resources, drift status and state access for each environment |
 | [Build explorer](explorer/index.html) | Interactive replay; download the `explorer` folder and open `index.html` |
+
+## Rechecked on 21 December 2026
+
+On AWS Emulator v1.0.1352, about 100 releases after the 15 December run, the lab rebuilt from empty
+with no code changes: 335 resources in 14 min 26 s, 15 of 15 stack deployments re-planned and drift
+checked clean, 6 of 6 cross-environment logins refused, the delete gate held on 7 protected resources,
+and 3 state backups verified. The try-it kit passed all 15 of its checks and built its stack in 78
+seconds. The three emulator issues the lab works around are still open (aws/aws-emulator#56, #669
+and #738), so the workarounds stay.
 
 ## Revalidated on 15 December 2026
 

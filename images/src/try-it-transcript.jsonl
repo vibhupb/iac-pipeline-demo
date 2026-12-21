@@ -1,0 +1,39 @@
+{"kind": "note", "text": "# 1. Start AWS's emulator in Docker and point the tools at it"}
+{"kind": "cmd", "text": "./emulator.sh up"}
+{"kind": "out", "text": "Version: 1.0.1352 up on 127.0.0.1:9297 (telemetry off). Next: source ./env.sh"}
+{"kind": "cmd", "text": "source ./env.sh"}
+{"kind": "cmd", "text": "aws sts get-caller-identity --query Account --output text"}
+{"kind": "out", "text": "000000000000"}
+{"kind": "note", "text": "# 2. Plan, check the plan against policy, apply exactly that plan"}
+{"kind": "cmd", "text": "terraform init"}
+{"kind": "out", "text": "Terraform has been successfully initialized!"}
+{"kind": "cmd", "text": "terraform plan -out=plan.bin"}
+{"kind": "out", "text": "Plan: 17 to add, 0 to change, 0 to destroy."}
+{"kind": "cmd", "text": "terraform show -json plan.bin > plan.json"}
+{"kind": "cmd", "text": "conftest test --policy policy plan.json"}
+{"kind": "out", "text": "2 tests, 2 passed, 0 warnings, 0 failures, 0 exceptions"}
+{"kind": "cmd", "text": "terraform apply plan.bin"}
+{"kind": "out", "text": "Apply complete! Resources: 17 added, 0 changed, 0 destroyed."}
+{"kind": "cmd", "text": "aws rds describe-db-clusters --db-cluster-identifier try-aurora --query 'DBClusters[0].[Status,Engine]' --output text"}
+{"kind": "out", "text": "available\taurora-postgresql"}
+{"kind": "note", "text": "# 3. A risky change: move the VPC. The gate refuses it"}
+{"kind": "cmd", "text": "terraform plan -var vpc_cidr=10.40.0.0/16 -out=plan.bin"}
+{"kind": "out", "text": "Plan: 5 to add, 2 to change, 5 to destroy."}
+{"kind": "cmd", "text": "terraform show -json plan.bin > plan.json"}
+{"kind": "cmd", "text": "conftest test --policy policy plan.json"}
+{"kind": "out", "text": "FAIL - plan.json - main - plan would delete protected aws_subnet (aws_subnet.private[0])\nFAIL - plan.json - main - plan would delete protected aws_subnet (aws_subnet.private[1])\nFAIL - plan.json - main - plan would delete protected aws_vpc (aws_vpc.main)\n3 tests, 0 passed, 0 warnings, 3 failures, 0 exceptions"}
+{"kind": "note", "text": "# 4. Someone changes a resource by hand; drift names it"}
+{"kind": "cmd", "text": "drift"}
+{"kind": "out", "text": "no drift"}
+{"kind": "cmd", "text": "aws logs put-retention-policy --log-group-name /try/app --retention-in-days 1"}
+{"kind": "cmd", "text": "drift"}
+{"kind": "out", "text": "drift: aws_cloudwatch_log_group.app"}
+{"kind": "cmd", "text": "terraform apply -auto-approve"}
+{"kind": "out", "text": "Apply complete! Resources: 0 added, 1 changed, 0 destroyed."}
+{"kind": "cmd", "text": "drift"}
+{"kind": "out", "text": "no drift"}
+{"kind": "note", "text": "# 5. Throw it all away"}
+{"kind": "cmd", "text": "terraform destroy -auto-approve"}
+{"kind": "out", "text": "Destroy complete! Resources: 17 destroyed."}
+{"kind": "cmd", "text": "./emulator.sh down"}
+{"kind": "out", "text": "emulator on 9297 stopped; its resources are gone"}
