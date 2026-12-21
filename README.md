@@ -1,12 +1,54 @@
-# Enterprise-style IaC pipeline with no AWS account
+# Run your whole Terraform pipeline on a laptop: no AWS account, no hosted Terraform service
 
-A Terraform and GitHub Actions delivery pipeline, tested end to end on the free [AWS Emulator](https://github.com/aws/aws-emulator). It builds three environments and 335 resources with $0 in AWS spend.
+A Terraform and GitHub Actions delivery pipeline (pull-request checks, a policy gate, dev to stage to
+prod promotion, drift detection) that runs end to end on the free [AWS Emulator](https://github.com/aws/aws-emulator).
+It builds three environments and 335 resources, and it costs $0 in AWS spend.
 
-Terraform, GitHub Actions and the policy checks are real. The AWS APIs are emulated.
+Terraform, GitHub Actions and the policy checks are real. Only the AWS APIs are emulated.
 
 [![CI reel: a real pull request refused by the policy gate, then a safe change promoted](images/ci-reel.gif)](videos/ci-reel-split-16x9.mp4)
 
 **[Try it yourself](TRY-IT.md)** in about 10 minutes, with no AWS account · **[Watch the CI reel](videos/ci-reel-split-16x9.mp4)** (78 seconds, sped up) · [phone version](videos/ci-reel-feed-4x5.mp4) · [build replay](videos/build-replay.mp4) · [case study](docs/case-study.pdf) · [carousel](docs/carousel.pdf)
+
+## Why this exists
+
+Infrastructure pipelines are usually slow to change and risky to test. Every plan needs an AWS account,
+every experiment risks a shared environment, and sandbox accounts take a ticket and a budget. When a
+hosted Terraform service has an outage, pipelines that only run inside it stop, and nobody can run them
+from their own machine.
+
+This demo shows another way. The same pipeline runs against a local emulator of the AWS APIs, from the
+command line or from GitHub Actions. A developer can build, break and rebuild an entire environment on
+a laptop, test a change to the pipeline itself, and only then go near a real account.
+
+## What developers gain
+
+| Today, without it | With a local emulator in the loop |
+|---|---|
+| Waiting for a sandbox AWS account, or sharing one with other teams | Each developer has their own environments on their own machine, built in minutes |
+| A hosted Terraform outage stops every plan and apply | Plan, policy check and apply run from the local CLI against local state |
+| Testing a pipeline change means testing it in a real account | Workflow, policy-gate, promotion and drift changes are exercised end to end locally first |
+| A bad change is found after it touches shared infrastructure | The policy gate refuses it in the pull request; this demo's gate stopped a VPC change that would have destroyed 24 resources |
+| Cleaning up an experiment is manual and easy to forget | Throw the emulator away and start again from empty |
+| New engineers need AWS access before they can learn the pipeline | They clone the repository, run a few commands, and watch a full plan, gate and apply |
+
+The fast loop is the point. The try-it stack builds in about a minute and a half, and the whole
+three-environment estate rebuilds from empty in about 14 minutes, so an idea can be tried several times
+in an afternoon instead of once a sprint.
+
+## What it costs
+
+| Item | Here |
+|---|---|
+| AWS account and spend | None, $0 |
+| AWS Emulator | Free, published by AWS under CC0 |
+| Terraform state | A local PostgreSQL database; no hosted state service or subscription |
+| Policy gate | conftest and Open Policy Agent, open source |
+| Terraform | The standard Terraform CLI; no hosted Terraform plan is involved |
+| CI | GitHub Actions with a self-hosted runner, or the same scripts run by hand |
+
+An emulator complements real AWS and does not replace it. The section "What still needs real AWS"
+below lists what a real account still has to prove before production.
 
 ## What the reel shows
 
@@ -62,9 +104,12 @@ Every environment follows the same path: plan, policy gate, apply the exact save
 
 Before sharing this again, I rebuilt everything from empty on the latest emulator, about 635 releases after the first run. The data stack failed: the emulator had started rejecting the empty database name the AWS provider sends for an RDS instance without `db_name` (aws/aws-emulator#738). The lab now uses Aurora PostgreSQL only, with a second instance in prod for multi-AZ. The rebuild also caught a false positive in the lab's own secrets policy. After both fixes, all 15 stack deployments rebuilt and re-planned clean, and the reels, replay and diagrams on this page come from that run.
 
-## Limits
+## What still needs real AWS
 
-- IAM enforcement, SCP effect, a real OIDC login, cost, timing and quotas still need real AWS.
+Use the emulator for the fast inner loop, and keep a short real-account stage before production. That
+stage still has to prove these, and the demo's own limits follow:
+
+- IAM enforcement, SCP effect, a real OIDC login, cost, timing and quotas.
 - One self-hosted runner holds all three state credentials, so promotion gates are a workflow control and not a credential boundary.
 - The source repository has no branch protection, so a failed PR check does not prevent a merge. The same policy gate runs before every apply and stops it there.
 - The videos are sped up. Account names are masked, and a repeated GitHub CLI tip was removed from the terminal.
