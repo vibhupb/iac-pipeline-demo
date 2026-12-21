@@ -1,0 +1,36 @@
+# The idea in one picture: a fast loop on a laptop, then a short real-account stage, then production.
+# Three steps in the loop, not five: ELK ignores a nested direction, so a longer loop either runs
+# the figure 5:1 wide or stacks it tall; three steps keep it near 3:1 and readable in a README.
+vars: {d2-config: {layout-engine: elk; theme-id: 0}}
+direction: right
+
+title: |md
+  # A fast loop on your laptop, a short check in real AWS
+  It runs from the CLI or GitHub Actions, so a hosted Terraform outage does not stop the loop.
+| {near: top-center; style.font-size: 22; style.bold: true}
+
+loop: "On a laptop: minutes, $0, nothing shared to break" {
+  style: {fill: "#f2fdf7"; stroke: "#16a34a"; font-size: 17; bold: true}
+  edit: "Edit Terraform\nor the pipeline" {style.font-size: 17}
+  gate: "Plan, then the\npolicy gate" {style.font-size: 17}
+  apply: "Apply to the AWS\nEmulator, test, drift" {style.font-size: 17}
+  edit -> gate -> apply
+  apply -> edit: "rebuild from empty any time" {style.font-size: 15; style.stroke-dash: 3}
+}
+
+real: "Real AWS account: short stage" {
+  style: {fill: "#fffbeb"; stroke: "#b45309"; font-size: 17; bold: true}
+  proves: "IAM and SCPs\nreal OIDC login\nquotas, cost, timing" {style.font-size: 17}
+}
+
+prod: "Production" {shape: cylinder; style: {fill: "#eef2ff"; stroke: "#4f46e5"; font-size: 17; bold: true}}
+
+loop -> real: "only what\npassed locally" {style.font-size: 15; style.stroke-width: 2}
+real -> prod {style.stroke-width: 2}
+
+# Attribution inside the figure, so it travels with the image (global rule since 2026-09-10).
+byline: "Vibhu Bhatnagar" {
+  shape: text
+  near: bottom-left
+  style: {font-size: 18; font-color: "#475569"}
+}

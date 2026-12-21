@@ -21,6 +21,16 @@ This demo shows another way. The same pipeline runs against a local emulator of 
 command line or from GitHub Actions. A developer can build, break and rebuild an entire environment on
 a laptop, test a change to the pipeline itself, and only then go near a real account.
 
+## The idea
+
+![A fast loop on a laptop (edit, plan and policy gate, apply to the AWS Emulator with tests and a drift check, rebuild from empty any time), then a short stage in a real AWS account that proves IAM, SCPs, a real OIDC login, quotas and cost, then production](images/inner-loop.png)
+
+Most of the work on infrastructure code is the inner loop: change something, plan it, check it against
+policy, apply it and see what happens. That loop does not need a real AWS account, a shared sandbox or a
+hosted Terraform service. It needs real Terraform and an API that behaves like AWS, which the emulator
+provides. Only what passes locally goes on to a short stage in a real account, which proves the things
+an emulator cannot: identity and organization policy, a real federated login, quotas, cost and timing.
+
 ## What developers gain
 
 | Today, without it | With a local emulator in the loop |
@@ -49,6 +59,19 @@ in an afternoon instead of once a sprint.
 
 An emulator complements real AWS and does not replace it. The section "What still needs real AWS"
 below lists what a real account still has to prove before production.
+
+## How a team could adopt it
+
+1. **Try it alone.** One engineer runs the [try-it kit](TRY-IT.md) in about 10 minutes and builds,
+   breaks and rebuilds a small stack with no AWS access.
+2. **Use it in daily development.** One team points its local Terraform at the emulator for module and
+   pipeline changes, and keeps its existing real-account environments unchanged.
+3. **Add it as an early CI stage.** For one repository, a pull request plans and applies against the
+   emulator and runs the policy gate before any real account is touched.
+4. **Measure it.** Compare the time from a change to a validated plan, and how many problems are caught
+   before a real account, against the team's current numbers.
+5. **Review it like any tool.** The emulator runs in Docker and listens on localhost only; check it
+   against your own security standards before wider use.
 
 ## What the reel shows
 
