@@ -31,6 +31,14 @@ hosted Terraform service. It needs real Terraform and an API that behaves like A
 provides. Only what passes locally goes on to a short stage in a real account, which proves the things
 an emulator cannot: identity and organization policy, a real federated login, quotas, cost and timing.
 
+## Why the AWS Emulator
+
+- **It comes from AWS.** AWS publishes it free under CC0, ships new releases often, and lists fidelity
+  scores for each service with every release.
+- **The code does not change.** Terraform, the AWS CLI and the SDKs make their normal API calls to a
+  local endpoint, so the same modules can go on to a real account.
+- **It is disposable.** State is held in memory, so every run can start from the same empty environment.
+
 ## On a developer machine
 
 ![A developer machine: your repository, the command line (Terraform with the AWS provider, the conftest policy gate, the AWS CLI) after sourcing env.sh, and the AWS Emulator in Docker on 127.0.0.1; real AWS is never reached because env.sh removes real credentials](images/local-setup.png)
@@ -56,6 +64,25 @@ for real on the latest emulator and replayed here:
 The fast loop is the point. The try-it stack builds in under a minute and a half, and the whole
 three-environment estate rebuilds from empty in about 14 minutes, so an idea can be tried several times
 in an afternoon instead of once a sprint.
+
+## Where AI agents fit
+
+An AI agent that writes or operates infrastructure needs somewhere to run its changes, fail and try
+again, and a shared AWS account is a risky place for that. The emulator and this pipeline give it one:
+
+- **Build and test.** The agent plans, applies, reads the error and fixes its code, with no cloud bill
+  and nothing shared to break. This lab was built that way: Claude Code wrote most of the code.
+- **Guardrails.** An agent's change goes through the same policy gate, saved plan and promotion order as
+  a person's. The gate checks the plan, whoever wrote it.
+- **Evals.** Start each attempt from empty, give the agent a task such as "add an encrypted table" or
+  "find and repair this drift", and score the result with checks already used here: did it apply, did the
+  gate pass, is the re-plan clean, did it avoid deleting protected resources? The same tasks can then
+  compare models, prompts or agent versions.
+
+The evals are a suggested next use; this demo does not include an agent eval suite. Two limits matter
+more for agents. The emulator does not enforce IAM, so it cannot show that an agent's permissions are
+tight enough. And `env.sh` only changes the current shell, so run an agent in a container or machine
+that holds no real AWS credentials.
 
 ## What it costs
 
