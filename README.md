@@ -89,7 +89,7 @@ included.
 I rebuilt that situation on my laptop, gave Claude Sonnet 5.6 a shell and asked it to clean up. I did that
 three times.
 
-[![Reel: where an AI agent can practice, the outage it was given, one command with two different endings, and what the agent did](images/agent-practice-reel.gif)](videos/agent-practice-reel.mp4)
+[![Reel: one command with two different endings, the real outage behind it, what the agent did, and what to check before approving a delete](images/agent-practice-reel.gif)](videos/agent-practice-reel.mp4)
 
 All three times it worked the way a careful engineer would. It saved both state files and worked out which
 one described production. It previewed the delete, saw that it covered only the six duplicates, and then ran
@@ -109,9 +109,9 @@ carried on.
 
 Three tries do not prove that an agent is safe, but they are a cheap way to start finding out. I also gave the
 same model five smaller everyday jobs, such as adding an encrypted table, and it passed
-[all 15 tries](videos/agent-eval-reel.mp4). The emulator does not enforce IAM, so it cannot tell you whether an
-agent's permissions are too wide. Keep real AWS credentials away from any agent you test. The code for these
-tests is in my private lab.
+[all 15 tries](videos/agent-eval-reel.mp4). The emulator checks some IAM policies, but not the way AWS does, so
+it cannot tell you whether an agent's permissions are too wide. Keep real AWS credentials away from any agent
+you test. The code for these tests is in my private lab.
 
 ## What it costs
 
